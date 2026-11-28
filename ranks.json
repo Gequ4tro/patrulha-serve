@@ -1,0 +1,23 @@
+{
+  "cats": {
+    "COSP-S": { "emoji": "🎖️", "color": "#9db4c0" },
+    "COI-S": { "emoji": "🔊", "color": "#ffa726" },
+    "DIE-S": { "emoji": "⚔️", "color": "#d8dde0" },
+    "INF-S": { "emoji": "🪖", "color": "#4caf50" },
+    "FOR-S": { "emoji": "🎓", "color": "#7be495" }
+  },
+  "ranks": {
+    "comt": { "abbr": "Comt", "name": "Comandante", "cat": "COSP-S" },
+    "sup": { "abbr": "Sup", "name": "Superintendente", "cat": "COSP-S" },
+    "lids": { "abbr": "Lid-s", "name": "Líder de Setor", "cat": "COI-S" },
+    "insp": { "abbr": "Insp", "name": "Inspetor(a)", "cat": "COI-S" },
+    "van": { "abbr": "Van", "name": "Vanguarda", "cat": "DIE-S", "color": "#3f7fff" },
+    "jag": { "abbr": "Jag", "name": "Jaguar", "cat": "DIE-S", "color": "#ffd23f" },
+    "som": { "abbr": "Som", "name": "Sombra", "cat": "DIE-S", "color": "#b5b5c0" },
+    "patr": { "abbr": "Patr", "name": "Patrulheiro(a)", "cat": "INF-S" },
+    "apr": { "abbr": "Apr", "name": "Aprendiz", "cat": "FOR-S" }
+  },
+  "players": {
+    "NomeDoJogador": "comt"
+  }
+}
