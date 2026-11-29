@@ -22,9 +22,24 @@
     }
   },
   "ranks": {
-        "ofvan": { "abbr": "Of-Van", "name": "Oficial-Vanguarda", "cat": "DIE-S", "color": "#3f7fff" },
-    "ofjag": { "abbr": "Of-Jag", "name": "Oficial-Jaguar", "cat": "DIE-S", "color": "#ffd23f" },
-    "ofsom": { "abbr": "Of-Som", "name": "Oficial-Sombra", "cat": "DIE-S", "color": "#b5b5c0" },
+    "ofvan": {
+      "abbr": "Of-Van",
+      "name": "Oficial-Vanguarda",
+      "cat": "DIE-S",
+      "color": "#3f7fff"
+    },
+    "ofjag": {
+      "abbr": "Of-Jag",
+      "name": "Oficial-Jaguar",
+      "cat": "DIE-S",
+      "color": "#ffd23f"
+    },
+    "ofsom": {
+      "abbr": "Of-Som",
+      "name": "Oficial-Sombra",
+      "cat": "DIE-S",
+      "color": "#b5b5c0"
+    },
     "comt": {
       "abbr": "Comt",
       "name": "Comandante",
@@ -74,7 +89,5 @@
       "cat": "FOR-S"
     }
   },
-  "players": {
-    "G4": "van"
-  }
+  "players": {}
 }
