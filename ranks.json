@@ -23,22 +23,22 @@
   },
   "ranks": {
     "ofvan": {
-      "abbr": "Of-Van",
+      "abbr": "Van",
       "name": "Oficial-Vanguarda",
       "cat": "DIE-S",
-      "color": "#3f7fff"
+      "color": "#3498db"
     },
     "ofjag": {
-      "abbr": "Of-Jag",
+      "abbr": "Jag",
       "name": "Oficial-Jaguar",
       "cat": "DIE-S",
-      "color": "#ffd23f"
+      "color": "#ffd148"
     },
     "ofsom": {
-      "abbr": "Of-Som",
+      "abbr": "Som",
       "name": "Oficial-Sombra",
       "cat": "DIE-S",
-      "color": "#b5b5c0"
+      "color": "#282828"
     },
     "comt": {
       "abbr": "Comt",
