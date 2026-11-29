@@ -46,19 +46,19 @@
       "abbr": "Van",
       "name": "Vanguarda",
       "cat": "DIE-S",
-      "color": "#3f7fff"
+      "color": "#3498db"
     },
     "jag": {
       "abbr": "Jag",
       "name": "Jaguar",
       "cat": "DIE-S",
-      "color": "#ffd23f"
+      "color": "#ffd148"
     },
     "som": {
       "abbr": "Som",
       "name": "Sombra",
       "cat": "DIE-S",
-      "color": "#b5b5c0"
+      "color": "#282828"
     },
     "patr": {
       "abbr": "Patr",
