@@ -40,6 +40,24 @@
       "cat": "DIE-S",
       "color": "#282828"
     },
+     "cdvan": {
+      "abbr": "Van",
+      "name": "Candidato-Vanguarda",
+      "cat": "DIE-S",
+      "color": "#3498db"
+    },
+    "cdjag": {
+      "abbr": "Jag",
+      "name": "Candidato-Jaguar",
+      "cat": "DIE-S",
+      "color": "#ffd148"
+    },
+    "cdsom": {
+      "abbr": "Som",
+      "name": "Candidato-Sombra",
+      "cat": "DIE-S",
+      "color": "#282828"
+    },
     "comt": {
       "abbr": "Comt",
       "name": "Comandante",
