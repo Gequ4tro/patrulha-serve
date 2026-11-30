@@ -8,6 +8,10 @@
       "emoji": "🔊",
       "color": "#ffa726"
     },
+    "CIT": {
+      "emoji": "🧠",
+      "color": "#717171"
+    },
     "DIE-S": {
       "emoji": "⚔️",
       "color": "#d8dde0"
@@ -25,7 +29,6 @@
     "coit": {
       "abbr": "CIT",
       "name": "Comando de Inteligência Territorial",
-      "cat": "DIE-S",
       "color": "#717171"
     },
     "ofvan": {
@@ -113,7 +116,5 @@
       "cat": "FOR-S"
     }
   },
-  "players": {
-    "G4": "coit"
-  }
+  "players": {}
 }
