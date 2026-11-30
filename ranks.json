@@ -8,6 +8,10 @@
       "emoji": "🔊",
       "color": "#ffa726"
     },
+    "CIT": {
+      "emoji": "🧠",
+      "color": "#717171"
+    },
     "DIE-S": {
       "emoji": "⚔️",
       "color": "#d8dde0"
@@ -24,7 +28,7 @@
   "ranks": {
     "coit": {
       "abbr": "CIT",
-      "name": "[CIT] Comando de Inteligência Territorial",
+      "name": "Comando de Inteligência Territorial",
       "color": "#717171"
     },
     "ofvan": {
