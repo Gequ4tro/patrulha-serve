@@ -22,6 +22,11 @@
     }
   },
   "ranks": {
+    "coit": {
+      "abbr": "CIT  ",
+      "name": "Comando de Inteligência Territorial",
+      "color": "#717171"
+    },
     "ofvan": {
       "abbr": "Van",
       "name": "Oficial-Vanguarda",
