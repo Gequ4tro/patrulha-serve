@@ -29,6 +29,7 @@
     "coit": {
       "abbr": "CIT",
       "name": "Comando de Inteligência Territorial",
+      "cat": "DIE-S",
       "color": "#717171"
     },
     "ofvan": {
