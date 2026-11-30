@@ -40,7 +40,7 @@
       "cat": "DIE-S",
       "color": "#282828"
     },
-     "cdvan": {
+    "cdvan": {
       "abbr": "Van",
       "name": "Candidato-Vanguarda",
       "cat": "DIE-S",
@@ -107,7 +107,5 @@
       "cat": "FOR-S"
     }
   },
-  "players": {
-    "G4": "ofsom"
-  }
+  "players": {}
 }
