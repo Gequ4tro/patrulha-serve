@@ -112,5 +112,7 @@
       "cat": "FOR-S"
     }
   },
-  "players": {}
+  "players": {
+    "G4": "coit"
+  }
 }
