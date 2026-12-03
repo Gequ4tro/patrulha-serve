@@ -313,6 +313,17 @@ function handleStaff(ws, me, m) {
   }
 }
 
+
+function handleChat(me, m) {
+  const now = Date.now();
+  if (now - (me.lastChat || 0) < 700) return;
+  me.lastChat = now;
+  const text = String(m.m || "").replace(/[\r\n]+/g, " ").trim().slice(0, 100);
+  if (!text) return;
+  broadcast({ t: "chat", id: me.id, name: me.name, rk: me.rk, m: text }, me.id);
+}
+
+
 wss.on("connection", (ws, req) => {
   const ip = ipOf(req);
   let me = null;
@@ -365,6 +376,8 @@ wss.on("connection", (ws, req) => {
     } else if (m.t === "of") {
       me.outfit = cleanOutfit(m.o);
       broadcast({ t: "of", id: me.id, o: me.outfit }, me.id);
+        } else if (m.t === "chat") {
+      handleChat(me, m);
     } else if (m.t === "auth" || m.t === "unauth" || m.t === "setrank") {
       handleStaff(ws, me, m);
     }
