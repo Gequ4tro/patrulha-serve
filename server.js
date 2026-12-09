@@ -576,6 +576,8 @@ wss.on("connection", (ws, req) => {
 
   ws.on("close", () => {
     if (!me) return;
+        leaveRide(me);
+    freePassenger(me);
     players.delete(me.id);
     broadcast({ t: "pl", id: me.id });
     const tag = me.rk ? "[" + me.rk[0] + "] " : "";
