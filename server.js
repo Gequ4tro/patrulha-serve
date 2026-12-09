@@ -537,6 +537,11 @@ wss.on("connection", (ws, req) => {
         .map((p) => ({ id: p.id, name: p.name, outfit: p.outfit, rk: p.rk, tag: p.tag, pts: p.pts }));
       send(ws, { t: "welcome", id: me.id, rk: me.rk, players: others });
       if (timerState) send(ws, timerMsg());
+            for (const p of players.values()) {
+        if (p.id === me.id) continue;
+        if (p.ky) send(ws, { t: "ky", id: p.id, s: p.ky });
+        if (p.kp >= 0) send(ws, { t: "kp", o: p.id, p: p.kp });
+      }
       broadcast({ t: "pj", id: me.id, name: me.name, outfit: me.outfit, rk: me.rk, tag: "", pts: 0 }, me.id);
       const tag = me.rk ? "[" + me.rk[0] + "] " : "";
       alertDiscord("🟢 " + tag + "**" + me.name + "** entrou (" + players.size + " online)");
@@ -558,6 +563,12 @@ wss.on("connection", (ws, req) => {
       handleOfficer(ws, me, m);
     } else if (m.t === "died") {
       handleDied(me);
+          } else if (m.t === "ky") {
+      handleKayak(me, m);
+    } else if (m.t === "kseat") {
+      handleSeat(ws, me, m);
+    } else if (m.t === "kleave") {
+      leaveRide(me);
     } else if (m.t === "auth" || m.t === "unauth" || m.t === "setrank") {
       handleStaff(ws, me, m);
     }
