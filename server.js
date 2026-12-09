@@ -469,6 +469,7 @@ wss.on("connection", (ws, req) => {
         rk: rankFor(name),
         role: null,
         tag: "", pts: 0, prot: false,
+        ky: null, kp: -1, ride: -1,
         s: null, dirty: false, last: 0,
       };
       players.set(me.id, me);
