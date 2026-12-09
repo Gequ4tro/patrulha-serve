@@ -365,6 +365,65 @@ function handleDied(me) {
   }
 }
 
+// ---------- caiaque ----------
+function cleanKy(s) {
+  if (!Array.isArray(s) || s.length !== 4) return null;
+  const n = s.map(Number);
+  if (n.some((v) => !Number.isFinite(v))) return null;
+  if (Math.abs(n[0]) > 2000 || Math.abs(n[2]) > 2000) return null;
+  if (n[1] < -100 || n[1] > 500) return null;
+  return n;
+}
+
+function freePassenger(owner) {
+  if (owner.kp >= 0) {
+    const pas = players.get(owner.kp);
+    if (pas) pas.ride = -1;
+    owner.kp = -1;
+    broadcast({ t: "kp", o: owner.id, p: -1 });
+  }
+}
+
+function leaveRide(me) {
+  if (me.ride >= 0) {
+    const ow = players.get(me.ride);
+    me.ride = -1;
+    if (ow && ow.kp === me.id) {
+      ow.kp = -1;
+      broadcast({ t: "kp", o: ow.id, p: -1 });
+    }
+  }
+}
+
+function handleKayak(me, m) {
+  const now = Date.now();
+  if (now - (me.lastKy || 0) < 40) return;
+  me.lastKy = now;
+  if (m.s === null) {
+    if (me.ky) {
+      me.ky = null;
+      freePassenger(me);
+      broadcast({ t: "ky", id: me.id, s: null }, me.id);
+    }
+    return;
+  }
+  const s = cleanKy(m.s);
+  if (!s) return;
+  me.ky = s;
+  broadcast({ t: "ky", id: me.id, s: s }, me.id);
+}
+
+function handleSeat(ws, me, m) {
+  const ow = players.get(Number(m.o));
+  if (!ow || ow.id === me.id || !ow.ky) return send(ws, { t: "kno" });
+  if (ow.kp >= 0 && ow.kp !== me.id) return send(ws, { t: "kno" });
+  leaveRide(me);
+  ow.kp = me.id;
+  me.ride = ow.id;
+  broadcast({ t: "kp", o: ow.id, p: me.id });
+  send(ws, { t: "kok", o: ow.id });
+}
+
 function handleOfficer(ws, me, m) {
   const reply = (ok, text) => send(ws, { t: "ores", ok: ok, m: text });
   if (!isOfficer(me)) return reply(false, "Apenas Inspetor para cima.");
