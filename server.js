@@ -202,6 +202,89 @@ function ipFail(ip) {
   ipFails.set(ip, f);
 }
 
+// ---------- nicks permanentes ----------
+const GH_NICKS = "https://api.github.com/repos/" + REPO + "/contents/nicks.json";
+const nickMap = new Map(); // nick minúsculo -> { n: nick, t: hash do aparelho }
+const tokMap = new Map();  // hash do aparelho -> nick minúsculo
+let nicksReady = false;
+let nickBusy = false;
+let nickDirty = false;
+
+function applyNicks(obj) {
+  nickMap.clear();
+  tokMap.clear();
+  for (const k of Object.keys(obj || {})) {
+    const v = obj[k];
+    if (!v || typeof v.t !== "string") continue;
+    nickMap.set(k, { n: String(v.n || k), t: v.t });
+    tokMap.set(v.t, k);
+  }
+}
+
+async function loadNicks() {
+  try {
+    let obj = {};
+    if (TOKEN) {
+      const r = await fetch(GH_NICKS + "?ref=" + BRANCH, { headers: GH_HEADERS, cache: "no-store" });
+      if (r.status === 404) obj = {};
+      else if (!r.ok) throw new Error("GET " + r.status);
+      else {
+        const f = await r.json();
+        obj = JSON.parse(Buffer.from(f.content, "base64").toString("utf8"));
+      }
+    } else {
+      try {
+        obj = JSON.parse(fs.readFileSync(path.join(__dirname, "nicks.json"), "utf8"));
+      } catch (e) {
+        obj = {};
+      }
+    }
+    applyNicks(obj);
+    nicksReady = true;
+  } catch (e) {
+    console.log("Falha ao carregar nicks:", e.message);
+    setTimeout(loadNicks, 10000);
+  }
+}
+
+async function ghPutNicks() {
+  let sha0;
+  const g = await fetch(GH_NICKS + "?ref=" + BRANCH, { headers: GH_HEADERS, cache: "no-store" });
+  if (g.ok) sha0 = (await g.json()).sha;
+  else if (g.status !== 404) throw new Error("GET " + g.status);
+  const obj = {};
+  for (const [low, v] of nickMap) obj[low] = v;
+  const body = {
+    message: "Nicks atualizados",
+    content: Buffer.from(JSON.stringify(obj, null, 2) + "\n").toString("base64"),
+    branch: BRANCH,
+  };
+  if (sha0) body.sha = sha0;
+  const r = await fetch(GH_NICKS, {
+    method: "PUT",
+    headers: Object.assign({ "Content-Type": "application/json" }, GH_HEADERS),
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error("PUT " + r.status);
+}
+
+async function persistNicks() {
+  if (!TOKEN) return;
+  nickDirty = true;
+  if (nickBusy) return;
+  nickBusy = true;
+  try {
+    while (nickDirty) {
+      nickDirty = false;
+      await ghPutNicks();
+    }
+  } catch (e) {
+    console.log("Falha ao salvar nicks:", e.message);
+    setTimeout(persistNicks, 15000);
+  }
+  nickBusy = false;
+}
+
 // ---------- avisos no Discord ----------
 const queue = [];
 function alertDiscord(text) {
@@ -241,8 +324,8 @@ function broadcast(obj, exceptId) {
   }
 }
 
-function fail(ws, msg) {
-  send(ws, { t: "err", m: msg });
+function fail(ws, msg, code) {
+  send(ws, { t: "err", m: msg, c: code || "" });
   ws.close();
 }
 
@@ -314,6 +397,19 @@ function handleStaff(ws, me, m) {
     syncPlayerRanks();
   }
 }
+
+function handleDonate(ws, me, m) {
+  const reply = (ok, text) => send(ws, { t: "rres", ok: ok, m: text });
+  if (me.role !== "fundador") return reply(false, "Apenas o Fundador pode doar.");
+  const n = Math.trunc(Number(m.n));
+  if (!Number.isFinite(n) || n < 1 || n > 1000000) return reply(false, "Valor inválido (1 a 1.000.000).");
+  const tg = findPlayer(m.name);
+  if (!tg) return reply(false, "Esse jogador não está online.");
+  send(tg.ws, { t: "money", n: n, from: me.name });
+  reply(true, "R$ " + n + " enviados para " + tg.name + ".");
+  alertDiscord("💰 **" + me.name + "** doou R$ " + n + " para **" + tg.name + "**");
+}
+
 
 function handleChat(me, m) {
   const now = Date.now();
@@ -522,6 +618,23 @@ wss.on("connection", (ws, req) => {
           return fail(ws, "Já existe um jogador com esse nome.");
         }
       }
+      const tokH = typeof m.tok === "string" && /^[a-f0-9]{32}$/.test(m.tok) ? sha(m.tok).toString("hex") : "";
+      if (!tokH) return fail(ws, "Atualize o jogo para entrar.", "nick");
+      if (!nicksReady) return fail(ws, "Servidor iniciando. Tente de novo em instantes.", "nick");
+      const nlow = name.toLowerCase();
+      const ownN = tokMap.get(tokH);
+      const nOwner = nickMap.get(nlow);
+      if (ownN && ownN !== nlow) {
+        return fail(ws, "Seu nick é permanente: " + nickMap.get(ownN).n, "nick");
+      }
+      if (nOwner && nOwner.t !== tokH) {
+        return fail(ws, "Esse nick já pertence a outro jogador.", "nick");
+      }
+      if (!nOwner) {
+        nickMap.set(nlow, { n: name, t: tokH });
+        tokMap.set(tokH, nlow);
+        persistNicks();
+      }
       me = {
         id: nextId++, ws, name, ip,
         outfit: cleanOutfit(m.outfit),
@@ -569,6 +682,8 @@ wss.on("connection", (ws, req) => {
       handleSeat(ws, me, m);
     } else if (m.t === "kleave") {
       leaveRide(me);
+    } else if (m.t === "donate") {
+      handleDonate(ws, me, m);
     } else if (m.t === "auth" || m.t === "unauth" || m.t === "setrank") {
       handleStaff(ws, me, m);
     }
@@ -608,5 +723,6 @@ setInterval(() => {
 
 setInterval(refreshRanks, 120000);
 refreshRanks();
+loadNicks();
 
 server.listen(PORT, () => console.log("Servidor na porta " + PORT));
