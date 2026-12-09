@@ -21,9 +21,11 @@ const MAX_PLAYERS = 20;
 const TICK_MS = 100;
 const SLOTS = ["head", "chest", "legs", "feet", "back", "face", "acc", "look"];
 const NAME_RE = /^[\p{L}\p{N}_ -]{2,16}$/u;
+const OFFICER_CATS = ["COI-S", "COSP-S"];
 
 const players = new Map();
 let nextId = 1;
+let timerState = null; // { dir, base, at }
 
 // ---------- patentes ----------
 let rankData = { cats: {}, ranks: {}, players: new Map(), display: new Map() };
@@ -313,7 +315,6 @@ function handleStaff(ws, me, m) {
   }
 }
 
-
 function handleChat(me, m) {
   const now = Date.now();
   if (now - (me.lastChat || 0) < 700) return;
@@ -323,6 +324,119 @@ function handleChat(me, m) {
   broadcast({ t: "chat", id: me.id, name: me.name, rk: me.rk, m: text }, me.id);
 }
 
+// ---------- comandos dos oficiais ----------
+function isOfficer(p) {
+  return !!p.rk && OFFICER_CATS.includes(p.rk[2]);
+}
+
+function findPlayer(name) {
+  const low = String(name || "").trim().toLowerCase();
+  if (!low) return null;
+  for (const p of players.values()) {
+    if (p.name.toLowerCase() === low) return p;
+  }
+  return null;
+}
+
+function cleanTag(s) {
+  return String(s || "")
+    .replace(/[^\p{L}\p{N}_ \[\]().!-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 24);
+}
+
+function timerMsg() {
+  if (!timerState) return { t: "timer", on: false };
+  const el = (Date.now() - timerState.at) / 1000;
+  const raw = timerState.base + timerState.dir * el;
+  if (timerState.dir < 0 && raw < -8) {
+    timerState = null;
+    return { t: "timer", on: false };
+  }
+  const sec = timerState.dir < 0 ? Math.max(0, raw) : raw;
+  return { t: "timer", on: true, dir: timerState.dir, sec: Math.round(sec * 10) / 10 };
+}
+
+function handleDied(me) {
+  if (me.tag) {
+    me.tag = "";
+    broadcast({ t: "tag", id: me.id, tag: "" });
+  }
+}
+
+function handleOfficer(ws, me, m) {
+  const reply = (ok, text) => send(ws, { t: "ores", ok: ok, m: text });
+  if (!isOfficer(me)) return reply(false, "Apenas Inspetor para cima.");
+  const now = Date.now();
+  if (now - (me.lastOff || 0) < 250) return;
+  me.lastOff = now;
+  const cmd = String(m.cmd || "");
+
+  if (cmd === "ann") {
+    const text = String(m.m || "").replace(/[\r\n]+/g, " ").trim().slice(0, 160);
+    if (!text) return reply(false, "Digite o aviso.");
+    broadcast({ t: "ann", name: me.name, rk: me.rk, m: text });
+    alertDiscord("📢 **" + me.name + "** enviou um aviso: " + text);
+    return reply(true, "Aviso enviado.");
+  }
+
+  if (cmd === "timer") {
+    const dir = m.dir === 1 ? 1 : -1;
+    const sec = Math.floor(Number(m.sec));
+    if (dir < 0) {
+      if (!Number.isFinite(sec) || sec < 1 || sec > 86400) {
+        return reply(false, "Tempo inválido.");
+      }
+    }
+    timerState = { dir: dir, base: dir < 0 ? sec : 0, at: now };
+    broadcast(timerMsg());
+    return reply(true, dir < 0 ? "Cronômetro regressivo iniciado." : "Cronômetro iniciado.");
+  }
+
+  if (cmd === "tstop") {
+    timerState = null;
+    broadcast({ t: "timer", on: false });
+    return reply(true, "Cronômetro parado.");
+  }
+
+  const tg = findPlayer(m.name);
+  if (!tg) return reply(false, "Esse jogador não está online.");
+
+  if (cmd === "pts") {
+    if (m.zero === true) {
+      tg.pts = 0;
+    } else {
+      const n = Math.trunc(Number(m.n));
+      if (!Number.isFinite(n) || n === 0) return reply(false, "Quantidade inválida.");
+      tg.pts = Math.max(0, Math.min(999999, tg.pts + n));
+    }
+    broadcast({ t: "pts", id: tg.id, n: tg.pts });
+    return reply(true, tg.name + " agora tem " + tg.pts + " pontos.");
+  }
+
+  if (cmd === "tag") {
+    tg.tag = cleanTag(m.tag);
+    broadcast({ t: "tag", id: tg.id, tag: tg.tag });
+    return reply(true, tg.tag ? "Nome temporário colocado em " + tg.name + "." : "Nome temporário removido de " + tg.name + ".");
+  }
+
+  if (cmd === "uni") {
+    const key = String(m.key || "");
+    if (!/^[a-z0-9_]{1,20}$/.test(key)) return reply(false, "Fardamento inválido.");
+    send(tg.ws, { t: "uni", key: key });
+    return reply(true, key === "reset" ? "Fardamento de " + tg.name + " restaurado." : "Fardamento aplicado em " + tg.name + ".");
+  }
+
+  if (cmd === "prot") {
+    const on = m.on === true;
+    tg.prot = on;
+    send(tg.ws, { t: "prot", on: on });
+    return reply(true, "Proteção " + (on ? "ativada" : "desativada") + " em " + tg.name + ".");
+  }
+
+  reply(false, "Comando desconhecido.");
+}
 
 wss.on("connection", (ws, req) => {
   const ip = ipOf(req);
@@ -354,14 +468,16 @@ wss.on("connection", (ws, req) => {
         outfit: cleanOutfit(m.outfit),
         rk: rankFor(name),
         role: null,
+        tag: "", pts: 0, prot: false,
         s: null, dirty: false, last: 0,
       };
       players.set(me.id, me);
       const others = [...players.values()]
         .filter((p) => p.id !== me.id)
-        .map((p) => ({ id: p.id, name: p.name, outfit: p.outfit, rk: p.rk }));
+        .map((p) => ({ id: p.id, name: p.name, outfit: p.outfit, rk: p.rk, tag: p.tag, pts: p.pts }));
       send(ws, { t: "welcome", id: me.id, rk: me.rk, players: others });
-      broadcast({ t: "pj", id: me.id, name: me.name, outfit: me.outfit, rk: me.rk }, me.id);
+      if (timerState) send(ws, timerMsg());
+      broadcast({ t: "pj", id: me.id, name: me.name, outfit: me.outfit, rk: me.rk, tag: "", pts: 0 }, me.id);
       const tag = me.rk ? "[" + me.rk[0] + "] " : "";
       alertDiscord("🟢 " + tag + "**" + me.name + "** entrou (" + players.size + " online)");
       return;
@@ -376,8 +492,12 @@ wss.on("connection", (ws, req) => {
     } else if (m.t === "of") {
       me.outfit = cleanOutfit(m.o);
       broadcast({ t: "of", id: me.id, o: me.outfit }, me.id);
-        } else if (m.t === "chat") {
+    } else if (m.t === "chat") {
       handleChat(me, m);
+    } else if (m.t === "ocmd") {
+      handleOfficer(ws, me, m);
+    } else if (m.t === "died") {
+      handleDied(me);
     } else if (m.t === "auth" || m.t === "unauth" || m.t === "setrank") {
       handleStaff(ws, me, m);
     }
